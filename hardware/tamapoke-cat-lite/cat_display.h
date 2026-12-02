@@ -2,6 +2,7 @@
 #include <Arduino_GFX_Library.h>
 #include <TFT_eSPI.h>
 #include <Wire.h>
+#include "cat_touch_filter.h"
 
 class CatDisplay : public Arduino_GFX {
 public:
@@ -51,22 +52,58 @@ public:
     Serial.flush();
   }
 
+  void touchTrace(bool enabled) { traceEnabled = enabled; }
+
   bool touchPoint(int16_t &x, int16_t &y) {
+    CatTouchPoint raw{}, filtered{};
+    const bool down = readTouch(raw.x, raw.y);
+    if (!touchFilter.update(down, raw, filtered)) return false;
+    if (traceEnabled && millis() - lastFiltered >= 100) {
+      lastFiltered = millis();
+      Serial.printf("CAT_TOUCH %lu filtered 1 %d %d\n", (unsigned long)lastFiltered, filtered.x, filtered.y);
+    }
+    x = filtered.x;
+    y = filtered.y;
+    return true;
+  }
+
+private:
+  bool readTouch(int16_t &x, int16_t &y) {
     Wire.beginTransmission(uint8_t{0x15});
     Wire.write(0x02);
-    if (Wire.endTransmission(false) || Wire.requestFrom(uint8_t{0x15}, uint8_t{5}) != 5) return false;
+    const uint8_t status = Wire.endTransmission(false);
+    if (status) {
+      trace("i2c", status, 0, 0);
+      return false;
+    }
+    const size_t bytes = Wire.requestFrom(uint8_t{0x15}, uint8_t{5});
+    if (bytes != 5) {
+      trace("length", bytes, 0, 0);
+      return false;
+    }
     const unsigned fingers = Wire.read();
     const unsigned xHigh = Wire.read(), xLow = Wire.read(), yHigh = Wire.read(), yLow = Wire.read();
-    const int px = ((yHigh & 15) << 8) | yLow;
-    const int py = heightPx - 1 - ((xHigh & 15) << 8 | xLow);
+    const int rawX = ((xHigh & 15) << 8) | xLow;
+    const int rawY = ((yHigh & 15) << 8) | yLow;
+    trace("report", fingers & 15, rawX, rawY);
+    const int px = rawY;
+    const int py = heightPx - 1 - rawX;
     if (!(fingers & 15) || px >= widthPx || py < 0 || py >= heightPx) return false;
     x = px * 466 / widthPx;
     y = py * 466 / heightPx;
     return true;
   }
 
-private:
   static constexpr int widthPx = 320, heightPx = 240;
+  void trace(const char *kind, unsigned value, unsigned x, unsigned y) {
+    if (!traceEnabled || millis() - lastTrace < 100) return;
+    lastTrace = millis();
+    Serial.printf("CAT_TOUCH %lu %s %u %u %u\n", (unsigned long)lastTrace, kind, value, x, y);
+  }
+
+  bool traceEnabled = false;
+  uint32_t lastTrace = 0, lastFiltered = 0;
+  CatTouchFilter touchFilter;
   TFT_eSPI panel;
   uint8_t *pixels = nullptr;
 };

@@ -23,7 +23,8 @@ def configure(checkout, ota=True):
 
     for name in ("rtcbat", "audio"):
         shutil.copyfile(HERE / f"cat_{name}.cpp", checkout / f"{name}.cpp")
-    shutil.copyfile(HERE / "cat_display.h", checkout / "cat_display.h")
+    for name in ("cat_display.h", "cat_touch_filter.h"):
+        shutil.copyfile(HERE / name, checkout / name)
     shutil.copyfile(HERE.parent / "cyd-ota" / "ota.h", checkout / "cyd_ota.h")
     edit("pin_config.h", "#define IIC_SDA 15", "#define IIC_SDA 33")
     edit("pin_config.h", "#define IIC_SCL 14", "#define IIC_SCL 32")
@@ -40,12 +41,22 @@ void catOtaLoop();
     netBegin();
     for (;;) { catOtaLoop(); delay(20); }
   }''')
-    edit("TamaPoke.ino", "void loop() {", "void loop() {\n  catOtaLoop();")
+    edit("TamaPoke.ino", "void loop() {", """void loop() {
+  static bool reported = false;
+  if (!reported) {
+    Serial.println("Cat Lite touch diagnostic ready");
+    reported = true;
+  }
+  catOtaLoop();""")
     replace_range("console.ino", '  } else if (line == "SHOT")', '  } else if (line.startsWith("MCPURL "))', '''  } else if (line == "SHOT") {
     render();
     catDisplay.snapshot();
     Serial.println("DONE");
 ''')
+    edit("console.ino", '  } else if (line == "TOUCHLOG") {', '''  } else if (line == "TOUCHRAW ON" || line == "TOUCHRAW OFF") {
+    catDisplay.touchTrace(line == "TOUCHRAW ON");
+    Serial.println("DONE");
+  } else if (line == "TOUCHLOG") {''')
     for name in ("TamaPoke.ino", "console.ino"):
         path = checkout / name
         lines = path.read_text(encoding="utf-8").splitlines(keepends=True)

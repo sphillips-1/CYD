@@ -10,7 +10,7 @@ available in the device's Books menu.
 
 1. In Audiobookshelf, create a dedicated API key for a user with permission to
    access and download the audiobook libraries you want.
-2. Save the key as CYD_ABS_API_KEY in the homelab repository's infrastructure
+2. Save the key as CYD_ABS_API_KEY in this repository's infrastructure
    GitHub Actions environment. The helper reaches Audiobookshelf over the
    existing homelab Docker network.
 3. Run **CYD audiobook downloads** from main and approve the infrastructure

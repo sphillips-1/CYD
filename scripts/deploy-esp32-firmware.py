@@ -31,7 +31,7 @@ def validate_artifact(directory, expected_sha, target='cyd'):
         raise ValueError('Artifact does not match this commit and board profile')
     images = manifest.get('images', [])
     if not isinstance(images, list) or len(images) != len(board.parts):
-        raise ValueError('Expected exactly four flash images')
+        raise ValueError(f'Expected exactly {len(board.parts)} flash images')
     flash_args = []
     for image, (name, offset, limit) in zip(images, board.parts):
         if image.get('file') != name or image.get('offset') != offset:
@@ -94,7 +94,7 @@ def wifi_provisioning_command(ssid, password):
     return f'CYD-WIFI {ssid_bytes.hex()} {password_bytes.hex()}\n'.encode('ascii')
 
 
-def check_boot(port, native_usb=False, ota_key=None, wifi_command=None):
+def check_boot(port, native_usb=False, ota_key=None, wifi_command=None, marker=None):
     import serial
     if native_usb:
         wait_for_acm(port)
@@ -120,7 +120,7 @@ def check_boot(port, native_usb=False, ota_key=None, wifi_command=None):
                 connection.write(f'CYD-OTA {ota_key}\n'.encode('ascii'))
                 sent_key = True
         text = output.decode('utf-8', errors='replace')
-        marker = 'Shelf Goblin running' if native_usb else 'entry '
+        marker = marker or ('Shelf Goblin running' if native_usb else 'entry ')
     if marker not in text or any(crash in text for crash in
                 ('Guru Meditation', 'Brownout', 'abort() was called', 'Backtrace:')):
             raise RuntimeError('Firmware failed the serial boot check')
@@ -167,13 +167,18 @@ def deploy(directory, backup_root, port, expected_mac, sha, target='cyd', ota_ke
         record_path.write_text(json.dumps(record, indent=2) + '\n')
         try:
             print(f'Flashing commit {sha}; NVS is outside all write ranges.', flush=True)
-            flash_options = () if native_usb else (
+            flash_options = () if native_usb or target == 'cat-lite' else (
                 '--flash-mode', 'dio', '--flash-freq', '40m', '--flash-size', '4MB',
             )
             tool(port, 'write-flash', *flash_options, *flash_args)
-            tool(port, 'verify-flash', *flash_args)
+            # The existing bootloader can update the OTA selector after reset.
+            # esptool checks both writes; explicitly read-verify the app again.
+            verify_args = flash_args[2:] if target == 'cat-lite' else flash_args
+            tool(port, 'verify-flash', *verify_args)
             if native_usb:
                 check_boot(port, native_usb=True)
+            elif target == 'cat-lite':
+                check_boot(port, marker='Cat Lite touch diagnostic ready')
             elif wifi_command:
                 check_boot(port, ota_key=ota_key, wifi_command=wifi_command)
             elif ota_key:
