@@ -14,6 +14,7 @@ on:
       - scripts/package-esp32-firmware.py
       - scripts/deploy-esp32-firmware.py
       - .github/workflows/esp32-firmware.yml
+      - .github/actionlint.yaml
   pull_request:
     paths:
       - hardware/esp32-monitor/**
@@ -27,6 +28,7 @@ on:
       - scripts/package-esp32-firmware.py
       - scripts/deploy-esp32-firmware.py
       - .github/workflows/esp32-firmware.yml
+      - .github/actionlint.yaml
   workflow_dispatch:
     inputs:
       target:
