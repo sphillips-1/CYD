@@ -83,14 +83,14 @@ jobs:
   deploy:
     needs: measure
     if: always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && (inputs.operation == 'capture' || needs.measure.result == 'success')
-    runs-on: [self-hosted, linux, x64, m920]
+    runs-on: [self-hosted, linux, ARM64, cyd-pi4]
     environment: infrastructure
     timeout-minutes: 12
     concurrency:
       group: esp32-usb-deployment
       cancel-in-progress: false
     env:
-      CAT_SERIAL: ${{ vars.CYD_CAT_SERIAL_DEVICE || '/dev/serial/by-path/pci-0000:00:14.0-usb-0:8:1.0-port0' }}
+      CAT_SERIAL: ${{ vars.CYD_CAT_SERIAL_DEVICE }}
       CAT_OPERATION: ${{ inputs.operation }}
     steps:
       - uses: actions/checkout@v5
@@ -115,7 +115,7 @@ jobs:
             --tmpfs /tmp:rw,noexec,nosuid,size=32m \
             --device "$CAT_DEVICE:/dev/esp32:rw" \
             --mount "type=bind,source=$GITHUB_WORKSPACE/firmware-package,target=/firmware,readonly" \
-            --mount type=bind,source=/srv/homelab/backups,target=/backups \
+            --mount type=bind,source=/var/lib/cyd-runner/backups,target=/backups \
             "homelab-cat-lite-flasher:$GITHUB_SHA" --target cat-lite --sha "$GITHUB_SHA" --mac 68:09:47:85:8e:cc
       - name: Record raw Cat touch reports
         if: inputs.operation == 'capture'

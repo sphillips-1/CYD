@@ -1,23 +1,20 @@
 # ESP32 deployment through GitHub Actions
 
-The existing `self-hosted`, `linux`, `x64`, `m920` runner flashes the
-connected display over USB or updates a provisioned CYD over Wi-Fi.
+The Goblin Village Pi 4 runs the `self-hosted`, `linux`, `ARM64`, `cyd-pi4` runner. It flashes a display attached to the Pi over USB or updates a provisioned CYD over the LAN.
 GitHub-hosted runners build and test the
 [Waveshare Shelf Goblin](../hardware/esp32-monitor/README.md) and
 [CYD M920Q status display](../hardware/cyd-status/README.md).
 
 ## Run a deployment
 
-Firmware and deployment changes pushed to main deploy the Waveshare by
-default. Pushes that change the CYD status project without changing the
-monitor project deploy the CYD. To deploy manually, open the **ESP32 firmware** workflow
-in GitHub Actions, select **Run workflow** on **main**, and choose
-`waveshare-s3-touch-169` or `cyd`. The transport defaults to `auto`, which
-selects OTA for a CYD with `CYD_OTA_HOST` configured and USB otherwise.
-Pull requests and pushes to other branches
-build and package both targets. Deployment uses the existing `infrastructure`
-environment and approval policy. Deployments run one at a time and reject
-builds that predate a newer firmware change on main.
+Pushes and pull requests build and package firmware. To deploy, open the
+**ESP32 firmware** workflow and select **Run workflow** on **main**. Choose
+the target and transport. The default `auto` transport uses OTA for a CYD
+with a configured OTA host and USB for other targets.
+
+Deployments use the `infrastructure` environment, run one at a time and
+reject builds that predate a newer firmware change on main.
+
 
 The runner downloads the selected board's artifact from the same run. The
 manifest identifies its chip, flash size, offsets, checksums and source commit.
@@ -28,7 +25,7 @@ The workflow verifies those fields before flashing.
 1. Generate a random 32-byte key as 64 lowercase hexadecimal characters
    (for example, with `openssl rand -hex 32`). Save it as the
    `CYD_OTA_KEY` secret in the GitHub Actions `infrastructure` environment.
-2. Connect the CYD to the M920Q over USB. Run **ESP32 firmware** on **main**
+2. Connect the CYD to the Pi 4 over USB. Run **ESP32 firmware** on **main**
    with target `cyd` and transport `usb`. The job verifies the board's MAC,
    backs up its flash, installs the two-slot partition table, and provisions
    the key over serial into the CYD's NVS. Wait for the USB job to pass.
@@ -36,7 +33,7 @@ The workflow verifies those fields before flashing.
    in DHCP, and set the `CYD_OTA_HOST` Actions variable to that IPv4 address.
    See the [network inventory](network-inventory.md) for the last observed lease.
 4. Run the workflow with target `cyd` and transport `ota` to verify the
-   wireless path. The M920Q sends an authenticated ArduinoOTA request to
+   wireless path. The Pi 4 sends an authenticated ArduinoOTA request to
    UDP 3232 on the CYD. The CYD connects back to TCP 3233 on the runner's
    LAN address for the transfer. Keep both paths on the trusted LAN.
 
@@ -106,6 +103,8 @@ when adding hatched forms.
 
 ## USB device binding
 
+Connect the board to the Pi 4 and check its stable serial link there. Set the corresponding Actions variable to the Pi path before the first USB flash. PCI-based paths from the M920 do not carry over to the Pi. Use distinct `by-path` links for USB adapters with duplicate `by-id` names.
+
 | Target | USB by-id basename | MAC | Flash |
 | --- | --- | --- | --- |
 | Waveshare ESP32-S3 (observed November 15, 2026) | `usb-Espressif_USB_JTAG_serial_debug_unit_28:84:85:55:4C:1C-if00` | `28:84:85:55:4c:1c` | 16 MB |
@@ -127,7 +126,7 @@ Linux changes its tty number during a reset.
 
 Before every flash, the job reads the complete device flash (16 MB for Waveshare, 4 MB for CYD) to:
 
-`/srv/homelab/backups/esp32/<UTC timestamp>-<commit>/previous-flash.bin`
+`/var/lib/cyd-runner/backups/esp32/<UTC timestamp>-<commit>/previous-flash.bin`
 
 Directories and files are private to root (0700/0600). Flash backups can contain
 Wi-Fi credentials. They are never committed, logged, or uploaded to Actions.

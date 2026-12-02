@@ -6,6 +6,6 @@ Firmware targets, GitHub Actions configuration, and deployment setup are documen
 
 See the [network inventory](docs/network-inventory.md) for the device addresses and the [display hardware guide](docs/display-hardware.md) for the dual-USB board and enclosure measurements.
 
-Before deploying from this repository, grant the M920 runner access and configure the protected infrastructure environment with the device variables and secrets listed in the deployment guides. Keep the Audiobookshelf download helper's existing cache and token on the M920.
+Firmware deployment uses the `cyd-pi4` runner on the Goblin Village Pi 4. Configure the `infrastructure` environment and the device variables and secrets in the deployment guides. The audiobook download helper uses an M920 runner and its existing cache and token.
 
-For the cutover, merge the Homelab workflow removal before running a device deployment from this repository. Check that any earlier Homelab device deployments have finished before using the shared M920 runner.
+Complete the Homelab workflow removal and let any earlier Homelab device jobs finish before dispatching firmware from this repository.

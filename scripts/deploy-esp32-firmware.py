@@ -156,7 +156,7 @@ def deploy(directory, backup_root, port, expected_mac, sha, target='cyd', ota_ke
         backup_dir = backup_root / f'{stamp}-{sha[:12]}'
         backup_dir.mkdir(mode=0o700)
         backup = backup_dir / 'previous-flash.bin'
-        print('Backing up complete device flash privately on the M920Q.', flush=True)
+        print('Backing up complete device flash privately on the runner.', flush=True)
         tool(port, 'read-flash', '0', hex(board.flash_size), backup)
         if backup.stat().st_size != board.flash_size:
             raise RuntimeError('Incomplete backup; refusing to flash')
