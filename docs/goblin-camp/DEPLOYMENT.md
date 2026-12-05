@@ -40,8 +40,10 @@ With user lingering enabled for unattended startup, run `systemctl --user daemon
 
 ## Release and verification
 
+**GitHub Actions is the only deployment path for production M920 server updates and server code rollbacks.** Commit the server change to the release repository, then release the reviewed commit through its GitHub Actions workflow. Use SSH for read-only verification and diagnostics. Direct file copies, edits on the M920, and manual service restarts to activate a server update bypass the release process. If the server workflow is missing or blocked, resolve that before releasing.
+
 1. Stage app changes with a separate database. Run the server suite and check the roster, touch and mouse controls, expedition preview, and scene stream.
-2. Manage DNS, the tunnel route, and Authentik application access through [homelab-m920](https://github.com/sphillips-1/homelab-m920/pull/19). A merge to `main` triggers the production workflow. Terraform and the M920 container job can each require a GitHub `infrastructure` environment approval.
+2. Use [homelab-m920](https://github.com/sphillips-1/homelab-m920/pull/19) for DNS, the tunnel route, and Authentik application access. A merge to `main` triggers the infrastructure workflow. Terraform and the M920 container job can each require a GitHub `infrastructure` environment approval. For game server changes, verify that the GitHub Actions run installed the intended commit on the M920 before marking the release complete.
 3. Verify the public hostname redirects signed-out requests to Authentik. Check the page, the camp API, and a WebSocket upgrade. Verify a signed-in browser loads the roster and receives the scene.
 4. On the M920, query `http://172.18.0.1:8000/api/v1/world` and `/api/v1/time`. Confirm the world ID survives the app restart and the clock is synchronized. From another LAN machine, verify that the retired direct port remains unreachable.
 

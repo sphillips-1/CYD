@@ -6,4 +6,6 @@ The M920 is authoritative for the browser Goblin Camp players, expeditions, and 
 
 Production browser access goes through Authentik at `https://goblin.shelfgoblin.dev/`. Keep the game upstream private and route both HTTP requests and the scene WebSocket through Authentik. See [DEPLOYMENT.md](DEPLOYMENT.md) for the service and release procedure.
 
+Deploy production M920 server updates and server code rollbacks only through GitHub Actions. Use SSH for read-only release checks and diagnostics. If the workflow cannot release a server change, fix the workflow or report the blocker before deploying.
+
 Run the affected build and tests during each milestone. Distinguish source inspection, compiled firmware, and hands-on hardware validation in project status.

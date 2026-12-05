@@ -1,5 +1,9 @@
 # Project status
 
+## M920 server release tracking
+
+- The 1 XP per connected hour server update was deployed directly to the M920. It has no corresponding GitHub Actions run. Production server updates and server code rollbacks now require GitHub Actions. [Release procedure](DEPLOYMENT.md#release-and-verification)
+
 ## Cat touchscreen diagnostic
 
 - Cat now renders in portrait with camp controls and contextual choices in the bottom strip. Both firmware builds and all 11 shared tests passed. Cat's portrait application was flashed over USB and booted successfully. Physical touch alignment in portrait remains unverified. Ant's landscape firmware is built and awaits device access.
