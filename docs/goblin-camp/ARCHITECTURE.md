@@ -1,5 +1,17 @@
 # Architecture and legacy audit
 
+> The original Guition CYDs have moved to homelab. Their design, milestones and test results below are historical. Active hardware is [Waveshare Ant, Cat and King](HARDWARE_SETUP.md).
+
+## Standalone LCD-2 handhelds
+
+The camp-s3-ant and camp-s3-cat targets use LOCAL_CAMP. The loop drives a local simulation instead of starting the HTTP task. Display and SD reads share the same task and SPI instance. Wi-Fi serves optional setup and authenticated OTA. Each leader has a separate NVS namespace with two alternating checksummed records. State transitions commit before publication. Reboot restarts the current phase, with no offline clock credit. A successful boss decision saves the rescue and return phase together. Save format 1, catalog mapping 1 and card pack 1 evolve independently. The M920 remains authoritative for the browser. Neither LCD-2 syncs its tribe to a browser seat.
+
+## Current handheld clients
+
+PlatformIO (`firmware/cyd/platformio.ini`) selects `src/camp_client.cpp` for all three Waveshare builds. The selected build determines which tasks run. Only the browser uses the shared game service in the current configuration.
+
+King displays Codex usage from the signed-in M920 codex-remote service over Wi-Fi and no longer starts the M920 controller task. Wi-Fi remains available for authenticated OTA. See the [device guide](HARDWARE_SETUP.md).
+
 ## Production Goblin Camp
 
 Cloudflare Tunnel sends `goblin.shelfgoblin.dev` to the Authentik embedded proxy. Authentik admits its admins and members of `goblin-camp-users`, then forwards HTTP and WebSocket traffic to the M920's private Docker bridge at `172.18.0.1:8000`. The browser uses the public HTTPS origin for both. FastAPI checks the allowed host and browser origin. The game backend uses shared save slots, and Authentik identities determine access to those slots.

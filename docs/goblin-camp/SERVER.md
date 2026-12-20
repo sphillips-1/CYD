@@ -1,5 +1,7 @@
 # Goblin Village server and Pi display
 
+The browser connects through Authentik. [Ant and Cat](HARDWARE_SETUP.md) run offline. King receives Codex usage from a separate M920 service. The Pi LAN instructions cover legacy adventurers.
+
 The Python server in this directory runs production [Goblin Camp](https://goblin.shelfgoblin.dev/) on the M920. See [production deployment](DEPLOYMENT.md) for Authentik access, the private upstream, the world database, and the systemd user service. See [game protocols](PROTOCOL.md) for the browser and CYD interfaces.
 
 ## Local browser development
@@ -36,6 +38,8 @@ In another terminal in the desktop session, start Goblin Village. Omit `--window
 The playable camp uses the local API at `http://127.0.0.1:8000` by default. Pass `--api-url` or set `CYD_WORLD_API_URL` for a different loopback port. Use `display --spectator` for the legacy expedition view, which can follow another host.
 
 To try the Craftpix goblins, point the playable display at the extracted pack with its `Male Goblin`, `Female Goblin`, and `Chief Goblin` folders. The first two save slots use the male sprite, the third uses the chief, and the fourth uses the pink-haired female. Omit the flag to restore the standard camp art.
+
+For KayKit model assignments, use the stable model IDs and Goblin Camp gender labels in camp-models.json (`cyd_world/art/camp-models.json`). Strip prefixes and outfit directories are relative to the sprite pack's `KayKit` directory. Each class outfit inherits the gender of its base model.
 
 Set `CYD_GOBLIN_SPRITE_PACK` in the display service environment to use the pack at startup.
 

@@ -1,10 +1,29 @@
 # Goblin Village implementation plan
 
+> The original Guition CYDs have moved to homelab. Their design, milestones and test results below are historical. Active hardware is [Waveshare Ant, Cat and King](HARDWARE_SETUP.md).
+
+## Standalone LCD-2 milestone
+
+Keep the local tribe playable without Wi-Fi, a server or an artwork card. Preserve authenticated OTA through every milestone. Verify both OTA slots, offline startup, card rendering, reboot recovery and physical input before adding multiplayer or new activities.
+
+## Device acceptance
+
+Both LCD-2 builds received living camp, care, procedural wilderness (#32) and random encounters (#36). Other Category 4 ideas remain deferred. Category 5 awaits selection. Verify the [physical checks](HARDWARE_SETUP.md#hands-on-acceptance) before recording gameplay acceptance.
+
+King accepted authenticated OTA and acknowledged M920 usage packets with the Windows reporter stopped. Check the display, Wi-Fi recovery and battery runtime separately. King microSD remains unverified. See [verification history](PROJECT_STATUS.md).
+
 ## Current browser camp
 
 - The M920 now hosts the [production browser camp](https://goblin.shelfgoblin.dev/) behind Authentik. The rollout started a fresh world and preserved it through the SSO cutover. The Pi renderer and Craftpix pack supply all four goblins, camp routines, class drills, and expedition scenes.
 - Server tests and browser viewport checks cover the four-seat roster, training, expedition play, and desktop and mobile layouts. The production release verified the authenticated browser, anonymous access gate, private upstream, and durable world ID. See [project status](PROJECT_STATUS.md) for test evidence.
 - Hands-on phone acceptance remains open. Sign in on a physical phone, tap each goblin, open and close the expedition preview, and verify recovery after reconnecting while an activity runs.
+
+## Browser dungeon milestone
+
+- Support overlapping raids across bosses and floors. A leader can join until the boss outcome is decided. Reserve each scout for one raid, settle each party independently, and let players switch raid views from the leader roster.
+
+- The browser dungeon spans 13 floors and 65 bosses. The tribe progression milestone adds boss rescues, full scout formations, and casualties on retreat. Rescued goblins draw permanent cosmetic classes from pools that expand on floors 4, 7, and 10. Playtest party-size requirements and recovery after casualties across the full dungeon. Floors 4–13 reuse existing room and boss assets.
+- The GitHub Actions release staged the new code against a copy of the prior world and verified the production service after restart. Signed-in browser playtesting and a save restore rehearsal remain open.
 
 The numbered handheld phases below retain their historical acceptance criteria. See [Game design](GAME_DESIGN.md) for approved behavior and [Project status](PROJECT_STATUS.md) for evidence and remaining work.
 

@@ -42,6 +42,8 @@ With user lingering enabled for unattended startup, run `systemctl --user daemon
 
 **GitHub Actions is the only deployment path for production M920 server updates and server code rollbacks.** Commit the server change to the release repository, then release the reviewed commit through its GitHub Actions workflow. Use SSH for read-only verification and diagnostics. Direct file copies, edits on the M920, and manual service restarts to activate a server update bypass the release process. If the server workflow is missing or blocked, resolve that before releasing.
 
+The Goblin Camp server release runs from the `release/goblin-camp` branch of `homelab-m920`. The workflow stages the server and browser files against a copy of the current save, backs up the production database, installs the files, and checks the existing world ID and synchronized clock after restart. If activation fails, it restores the previous server files and database. The camp sprite pack has a separate installation script in the release repository. [Release branch](https://github.com/sphillips-1/homelab-m920/tree/release/goblin-camp)
+
 1. Stage app changes with a separate database. Run the server suite and check the roster, touch and mouse controls, expedition preview, and scene stream.
 2. Use [homelab-m920](https://github.com/sphillips-1/homelab-m920/pull/19) for DNS, the tunnel route, and Authentik application access. A merge to `main` triggers the infrastructure workflow. Terraform and the M920 container job can each require a GitHub `infrastructure` environment approval. For game server changes, verify that the GitHub Actions run installed the intended commit on the M920 before marking the release complete.
 3. Verify the public hostname redirects signed-out requests to Authentik. Check the page, the camp API, and a WebSocket upgrade. Verify a signed-in browser loads the roster and receives the scene.
@@ -63,22 +65,42 @@ From `server/raspberry-pi`, use a separate save and a loopback listener:
 
 Open `http://localhost:8000/`. Add `--goblin-sprite-pack PATH` to test the production artwork. Timed gameplay requires the development host's synchronized clock.
 
-## Legacy Pi and CYD setup
+### Recruit artwork
 
-For a separate legacy world, the workspace includes the CYD personal adventurer firmware and the native Pi server and display. The Pi display runs separately from the API process. In playable camp, tap the active expedition preview in the top-right corner to expand it, then tap the Camp preview to return. See [Raspberry Pi setup](SERVER.md) for dependencies, SQLite configuration, and startup units.
+Rescued goblins use the licensed Tiny RPG Goblin Edition idle, walk, and attack strips. The development checkout reads the strips from `server/raspberry-pi/var/tiny-rpg-recruits`. Set `CYD_CAMP_TINY_RPG_RECRUITS` to the staged `Characters(100x100 split)` directory on another host. Keep its original character folder layout. Deploy the purchased files through the private artwork release channel. A host without the artwork uses the built-in sprites.
 
-Install PlatformIO and the packages in `requirements-dev.txt` into the same Python environment. From the workspace root, run `pio run -d firmware/cyd` to build both targets. The build validates and bundles the shared progression catalog. See [HARDWARE_SETUP.md](HARDWARE_SETUP.md) before flashing any board.
+To bake the four leader attack strips, run `firmware/cyd/bake_tiny_rpg_roster.py` with the licensed `Characters(100x100 split)` folder, the private roster output directory, and `--browser-only`. Set `CYD_CAMP_TINY_RPG_ROSTER` to that output directory when testing locally. The renderer provides a simple strike motion for artwork bundles without attack strips.
 
-The CYD uses the Pi's synchronized HTTP clock after automatic registration, or accepts a LAN NTP synchronization. Set `CYD_NTP_SERVER` before building to change the fallback host from `cyd-world.local`. An NTP server IP works without local hostname resolution. The first valid synchronization anchors the current boot's monotonic clock. Timed activities continue if Wi-Fi drops and wait for reliable time after complete power loss.
+The dungeon renderer loads Pack 02 enemy strips from `cyd_world/art/tiny-rpg-enemies`. Each strip uses 100 × 100 frames and is named `<character>-idle.png` or `<character>-attack.png`. The paid strips stay out of Git. The production workflow assembles their ZIP from the three `CAMP_TINY_RPG_ENEMIES_V1_*` Actions secrets, checks its SHA-256, and verifies the installed files after restart. Local checkouts without the strips use the built-in dungeon enemies.
 
-At camp, tap **Train**, **Battle**, or **Adventure** on the left, or **Gear**, **Class**, or **Wi-Fi** on the right. Training previews the one-hour session and offers a separate **Start training** button. Wi-Fi setup uses the portal on a phone or computer. BOOT remains a fallback. A short press cycles camp choices, a one-second hold confirms, and a five-second hold opens Wi-Fi setup.
+## Waveshare firmware
 
-For the first solo expedition, run the updated Pi API and display against the same world service and connect the CYD to the same LAN. Once the Pi's clock is synchronized, open **Adventure**, then tap **Depart** at **Whispering Woods**. The hour-long journey includes an encounter, a short boss scene, and a return. Resolve each equipment offer on the CYD, then acknowledge the result. A CYD that was powered off can recover its expedition and reward after reconnecting.
+### Choose and build the correct image
 
-To test drop-in play, open **Adventure** on a second CYD while the first device's expedition is active, then tap **Join party**. The Pi should show the arrival, a higher loot bonus, and a shorter ETA when the party is still traveling. Each CYD receives and acknowledges its own reward.
+Check the [device table](HARDWARE_SETUP.md#identify-the-device-first) before connecting a programmer. From the workspace root, with PlatformIO installed, build the King monitor explicitly.
 
-On reward screens, tap **Keep mine** on the left or **Use new item** on the right. After the last offer, tap **Back to camp**. BOOT also works on these screens. A touch on a dimmed display wakes it.
+```powershell
+pio run -d firmware/cyd -e camp-king-146
+```
 
-Build `cyd-rpg-dev` explicitly to verify equipment and evolution using the **Load test rewards** menu item. It uses an isolated `cyd-rpg-dev` save, 10-second training sessions, and skips Pi registration and OTA. It needs LAN NTP to run those timed sessions.
+Before first installation or partition changes, record the chip, MAC, flash size, partition table and active app slot. Keep a private full-flash backup, including NVS. King uses `min_spiffs.csv` on 16 MB flash. An application-only update requires matching partitions and the correct boot slot. Use USB for recovery or layout migration, preserve NVS and initialize the OTA selection to match the installed app. Do not restore a different board’s flash.
 
-The world progression milestone will document administrative recovery using server-held revisions and transaction records.
+### King installation and verification
+
+Use USB for first installation or recovery after verifying the partition layout and active slot. Configure Wi-Fi through Shelf-King-Setup. The usage monitor needs no Camp account or Authentik app password.
+
+With the Windows fallback stopped, check for a fresh signed receipt on the M920 and inspect both bars on the device. Follow the [King guide](HARDWARE_SETUP.md#waveshare-king-146) for diagnostics and OTA. A signed receipt confirms delivery only.
+
+### Wireless updates
+
+Follow the [Waveshare field guide](HARDWARE_SETUP.md) for standalone LCD-2 and King updates. Verify the board identity and use its own key.
+
+### Power and wake
+
+At 115200 baud send `CAMP-POWER` to inspect saved settings and PWM availability. Send `CAMP-POWER 50 0 60` to restore the defaults of 50% active brightness, backlight off while idle and a 60-second timeout. Active brightness accepts 1–100%, idle accepts 0 through the active percentage, and timeout accepts 0–3600 seconds. Zero seconds disables the timeout. Saved settings survive updates.
+
+Idle roster polling slows to one minute. The board remains connected with its backlight off. Tap once to wake and request a refresh, then tap again to act. BOOT also wakes the screen. Wi-Fi setup keeps it lit. The browser’s overnight blackout is a separate schedule.
+
+## Legacy Pi setup
+
+See Raspberry Pi setup (`server/raspberry-pi/README.md`) for the native server and display.

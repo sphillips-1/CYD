@@ -8,4 +8,6 @@ Initial import from homelab-m920 commit f76c2aa3 (firmware and deployment suppor
 
 ## Goblin Camp
 
+The original Guition devices belong to homelab. Waveshare Ant and Cat run independent local tribes. King displays Codex allowances from the M920. The shared game runs in the browser.
+
 Read the [Goblin Camp player and operator documentation](docs/goblin-camp/README.md).

@@ -1,5 +1,99 @@
 # Goblin Village — Master Implementation Specification
 
+> The original Guition CYDs have moved to homelab. Their design, milestones and test results below are historical. Active hardware is [Waveshare Ant, Cat and King](HARDWARE_SETUP.md).
+
+## Standalone Cat and Ant
+
+The landscape clearing uses **Goblin Camp art by MutterPixel Studio**. The leader starts with a skull tent and cooking pot. The first two rescues add side tents. At tribe sizes 5, 7, 9 and 12 the camp gains a weapon rack, drying rack, drum and totem. KayKit scenery remains in expeditions.
+
+To repack the art, extract the user-supplied `goblin_camp.7z` locally and run `python firmware/cyd/bake_camp.py <path-to-goblin_camp>` with Pillow. Keep the source PNGs and intermediate art data private. Distribute the artwork only as part of the game per the archive's README.
+
+Each LCD-2 has one permanent leader and independent scout slots. Expedition automatically picks the strongest eligible missing boss with deeper floors winning ties. Tribe lists rescued scouts in stable order. Retreat before victory loses the last active scout. The browser King challenge and shared raid joining require other players and are excluded from the standalone loop.
+
+### Living camp and care
+
+Rescued scouts wander the clearing. The care menu offers **Pet**, **Berry**, **Soup** and **Back**. Sleep happens automatically. Sleeping goblins keep their normal proportions. When the leader flips upside down, speech moves to the opposite edge and rotates with the leader. Return the board upright to bring the leader back to the ground.
+
+### Wilderness on standalone Cat and Ant
+
+Each outbound journey opens on a generated forest, cave, swamp or ruin. Watch for Investigate to uncover a two-second shortcut. A traveling merchant, stranded goblin, glowing beast or trap offers two responses. The left response saves two seconds. The right saves one or three. Waiting passes the encounter without penalty. Retreat keeps its usual scout cost.
+
+The wilderness uses the first three quarters of the original travel clock. The final approach, battle and return use the existing card scenes when available. Rebooting during travel regenerates the same route from the saved revision, leader and target. The phase restarts with its choices and shortcuts reset.
+
+## Browser dungeon
+
+### Challenge King
+
+The browser characters Ant and Cat can challenge the Goblin King at camp. Each challenger counts as one plus their currently rescued scouts, including those away on a raid. The larger tribe wins immediately. Equal sizes draw. Neither side loses goblins or earns loot.
+
+The server reserves adjustments for the authenticated King controller. The current Rowanvale monitor cannot issue this action. The historical controller could adjust the royal tribe, one goblin per tap. The total includes the King and ranges from one to the leader plus all possible scouts. It starts at one plus the King’s current rescue count until first adjusted. The setting is independent of the shared scout roster. The King finishes any existing raid and cannot start or join another.
+
+
+On Ant or Cat running [Camp firmware](HARDWARE_SETUP.md), tapping Expedition joins the oldest raid whose boss outcome is still undecided. If none is open, Expedition sends the leader and all scouts at camp to the unbeaten, unoccupied encounter with the highest requirement they can meet. Ties favor the deeper floor. If no encounter qualifies, the controller hides Expedition. Browser players retain manual selection and raid joining.
+
+Goblin Camp sits above a 13-floor dungeon. Each floor has a distinct theme and five bosses. Floor 1 opens from camp. In the browser, tribe size replaces XP and levels as the main form of progression.
+
+Any leader at camp can start an expedition to an available boss or join an active raid before its outcome is decided. Parties can raid different bosses or floors at the same time. A new party takes the scouts at camp by default. When the camp has extra scouts, the player can send only the number needed for the boss and save the rest for another party. Each goblin can belong to one active party. The expedition party’s headcount determines how quickly it travels, which floors it can enter, and whether it wins. Every boss shows the minimum party size needed for victory. Floor 1 opens with a solo leader. Each deeper floor requires three more goblins than the one above it. There are no class evolutions, XP, equipment bonuses, or combat rolls in Browser Camp.
+
+Winning rescues the boss’s scout. A scout roams camp between expeditions and keeps its save slot across departures and returns. A failed fight or voluntary retreat costs the last scout in the departing roster. If losing a scout puts a floor out of reach, the tribe can rebuild on earlier floors. Fight a missing scout’s boss to bring that scout home. All four original goblins retain their save slots. The King in slot 3 is an admin character.
+
+A rescued goblin gets one random Tiny RPG Goblin Edition class from the classes available on its rescue floor. Deeper floors add classes to the pool. The class stays with the goblin after a retreat and rematch and determines appearance. Each goblin contributes equally to the expedition headcount.
+
+For the 24-goblin display test, rescues fill up to 20 scout roaming spots alongside the four leaders. When more scouts are home, one spot changes occupants every six seconds so every scout gets time in the clearing. Select a scout by tapping it in the clearing. The roster lists the four leaders in save-slot order and shows how many current scouts each leader rescued. Each scout counts once for the leader who started the most recent successful rescue, even if others joined. Lost scouts stop counting until rescued again. All leaders still share the scout pool.
+
+| First floor | Classes added to the rescue pool |
+|---|---|
+| 1 | Archer, Orc, Soldier, Swordsman, Skeleton |
+| 4 | Priest, Lancer, Skeleton Archer, Wizard |
+| 7 | Armored Axeman, Knight, Armored Orc, Greatsword Skeleton |
+| 10 | Armored Skeleton, Elite Orc, Knight Templar, Necromancer, Orc Rider |
+
+The first three floors use KayKit Dungeon geometry and furnishings. Bosses use animated Tiny RPG Character Asset Pack 02 sprites. Cratebreaker uses Minotaur, Wickwhistle uses Warlock, and Clinker uses Flame Golem. Keep the four camp goblins recognizable in expedition scenes. [KayKit Dungeon Pack](https://kaylousberg.itch.io/kaykit-dungeon-pack)
+
+### Floor 1 — The Bone Pantry
+
+Below the camp hatch, an amber-lit stockroom opens onto a loop of five pantry rooms. KayKit crates, barrels, tables, and chests make a maze of supplies. Each room has a landmark visible from its doorway. The boss rooms can each be reached from the stockroom entrance.
+
+| Room | Boss | Art and signature move |
+|---|---|---|
+| Loading bay | Cratebreaker | A broad axe carrier wears an iron badge across its chest and splits a crate with an overhead chop. |
+| Candle cupboard | Wickwhistle | A skeleton caster carries a staff and a glowing book. It snuffs the candles before sending a bright ring across the floor. |
+| Barrel maze | Barrelfox | A crossbow scout wears a copper fox token at its belt. It ducks behind a barrel and fires from the next aisle. |
+| Cold store | Brineguard | A guard bears a round, salt-stained buckler. It crouches behind it, then slides across the flagstones in a shield rush. |
+| Spice loft | Pepperjack | A nimble skeleton wears a bulging red pouch. It scatters pepper and slips sideways as the dust rises. |
+
+
+### Floor 2 — The Flooded Watch
+
+A sunken guard post surrounds a blue-green cistern. Raise KayKit stone floor pieces into narrow crossings, use stairs for waterline changes, and put each boss on a dry platform or balcony. A central pumping hall branches to all five rooms.
+
+| Room | Boss | Art and signature move |
+|---|---|---|
+| Sluice gate | Lockjaw | A shield captain has the engraved stone set into its shield. It plants its feet, raising a brace of stone before a shield slam. |
+| Split bridge | Riptide | A sword fighter wears a split rune. Each blade sweep sends a second, blue arc down the bridge. |
+| Mist gallery | Fogglass | A caster holds a violet prism above its staff. It projects two reflections in the mist, then strikes from the real silhouette. |
+| Watch balcony | Reedshot | A crossbow lookout winds green cord around its stock. It leaves a taut line in the shot's wake, then snaps the line with a second shot. |
+| Pump room | Chainbone | A heavy skeleton swings the same chain it wears around one arm, dragging a loose grate across the arena before striking. |
+
+
+### Floor 3 — The Ember Foundry
+
+A dark forge ring overlooks an orange furnace trench. Use KayKit stone arches, pillars, stairs, and grates to frame five workshops opening off the catwalk. Ash and ember effects distinguish the arena from the pantry's warm lamplight.
+
+| Room | Boss | Art and signature move |
+|---|---|---|
+| Stamping press | Clinker | A smith's hammer bears a square rune that it stamps onto the floor. The imprint flashes before the next slam. |
+| Quench bay | Cinderwink | A dark skeleton pins an ash-colored scarf with the clasp. It ducks into quench steam and lunges as the plume breaks. |
+| Crucible walk | Coalwick | A caster cages a glowing coal at the end of its staff, then rolls a glowing ember along the catwalk. |
+| Slag chute | Rivetjaw | An oversized bronze gauntlet winds back and hammers a rivet into the floor, throwing a fan of sparks. |
+| Bellows platform | Bellowsback | A shield fighter carries a dragon-headed bellows. It braces behind the shield and blows a cone of embers. |
+
+
+The approach takes 90 seconds with a solo leader and as little as 23 seconds with a larger party, followed by a 24-second boss scene. The party walks through scrolling dungeon corridors, stops to fight Hellbat, Hellhound, and Lava Slime automatically, and continues to the selected boss room. The trail fights are visual and follow the server's travel progress. A loss normally takes 15 seconds to retreat.
+
+Floors 4–13 are Rootvault, Salt Catacombs, Fungal Warrens, Gilded Ruins, Frost Reservoir, Forgotten Library, Stormworks, Obsidian Court, Deep Menagerie, and the Buried Throne. Their bosses are in the browser dungeon catalog (`server/raspberry-pi/cyd_world/dungeon-v2.json`). These floors currently reuse tinted room and boss art from Floors 1–3.
+
+
 ## 1. Project objective
 
 Goblin Village is a persistent, multiplayer, idle fantasy RPG. Its current playable camp runs on the M920 and is available through a desktop or mobile browser. The original design used ESP32 Cheap Yellow Display (CYD) devices as personal adventurers and a Raspberry Pi 4 as the shared world server. The original handheld milestones are retained below for reference.
@@ -48,13 +142,13 @@ All implementation decisions should follow these principles:
 
 The M920 is the authoritative world server. Players use [Goblin Camp](https://goblin.shelfgoblin.dev/) from a responsive browser after Authentik sign-in. The game server stores camp saves and resolves activities and expeditions.
 
-Four persistent goblins roam a single camp in stable save-slot order. Black antennae, black cat ears, a crown, and bright pink hair distinguish the four seats. Tap or click a goblin, or select it from the roster, to open its menu. Camp progression, equipment, and timed activities are stored on the M920. Expedition participants leave camp and appear in the expedition view. They return to their saved seats and their menus show pending rewards.
+Four persistent goblins roam a single camp in stable save-slot order. Black antennae, black cat ears, a crown, and bright pink hair distinguish the four seats. Tap or click a goblin, or select it from the roster, to open its menu. The M920 stores the camp roster, rescues, and expeditions. Expedition participants leave camp and appear in the expedition view. Survivors return to their saved seats, and the leader’s menu shows the result.
 
 ### Legacy personal adventurer devices
 
 Each player uses an ESP32 CYD.
 
-Assume a standard 2.8-inch, 320 × 240 landscape CYD until the hardware audit confirms the exact model.
+The legacy Ant and Cat UI uses a 240 × 320 portrait screen with bottom controls.
 
 Each CYD is responsible for:
 
@@ -204,7 +298,7 @@ Never implement:
 
 - Automatic activity repetition.
 - Activity queues.
-- Passive XP generation.
+- Passive XP generation outside the connected CYD reward.
 - Automatic battle initiation.
 - Automatic adventure initiation.
 - Hunger.
@@ -350,11 +444,11 @@ Do not implement:
 - Seasonal character wipes.
 - Forced retirement.
 
-At level 50, players may continue adventuring, improving equipment, discovering secret classes, and helping other adventurers.
+At the level cap, players may continue adventuring, improving equipment, discovering secret classes, and helping other adventurers.
 
-XP cannot increase the character beyond level 50.
+This level progression applies to the legacy CYD adventurer. Browser Camp uses boss rescues.
 
-## 11. Training
+## 11. Legacy training
 
 Training is a single, safe activity that exclusively rewards XP.
 
@@ -372,11 +466,9 @@ Attribute gains occur through leveling.
 
 Display an animated training scene and remaining duration.
 
-In Goblin Camp, a goblin trains where it stopped walking and shows the remaining time above its head. The animation reflects its current class. When training finishes, the goblin resumes roaming and players can open its interaction menu to collect the result.
-
 ## 12. Regular battles
 
-Standalone battles are a legacy CYD activity. Goblin Camp offers training and expeditions, including expedition encounters and bosses.
+Standalone battles are a legacy CYD activity. Browser Camp offers expeditions with corridor skirmishes and bosses.
 
 Regular battles are idle encounters against randomly selected enemies.
 
@@ -468,6 +560,8 @@ Allow exactly one escape attempt per encounter.
 Persist enemy selection and random outcomes so restarting the device cannot reroll an encounter.
 
 ## 13. Class evolution
+
+### Legacy CYD
 
 Class evolution is permanent, branching, and irreversible.
 
@@ -660,17 +754,13 @@ The only progression rewards are:
 
 Evolution artifacts are recorded automatically in a discovery ledger rather than managed as inventory items.
 
-Duplicate or permanently incompatible evolution artifacts should be excluded from eligible loot tables.
+Legacy CYD loot excludes duplicate or incompatible artifacts. Goblin Camp bosses have fixed drops, and the camp save stores one copy per artifact ID.
 
 ## 16. Shared adventure world
 
 The server represents one persistent shared fantasy world.
 
-**Only one adventure may be active globally at any time.**
-
-There are no simultaneous independent expeditions.
-
-When the world is idle, a player can initiate an adventure from a goblin's menu in the browser camp or from the handheld in the legacy CYD world.
+The legacy CYD world runs one adventure at a time. The handheld can initiate an adventure when that world is idle. In Browser Camp, a leader can start or join a raid from their goblin's menu while other parties are away.
 
 The initiating player selects an available destination.
 
@@ -944,7 +1034,7 @@ Suggested levels do not restrict joining an active adventure.
 
 Do not add hard initiation-level requirements without documenting and obtaining approval for that design change.
 
-Defeated bosses remain available for repeat expeditions.
+In Goblin Camp, a defeated boss remains available to goblins who have yet to beat it in their current character run.
 
 ## 22. Shared world discovery
 
@@ -1101,7 +1191,7 @@ The original rotation design proposed alternating between these views:
 - Discovered world map.
 - World achievements and statistics.
 
-The current camp stays visible and adds a live expedition preview when a party leaves. Open the preview to see the full expedition and use the Camp preview to return.
+Camp shows a live expedition preview when a party leaves. Open it to see the full expedition or select an away leader and choose **View raid** to follow their party. Use the Camp preview to return.
 
 ### Active adventure visualization
 
@@ -1126,7 +1216,7 @@ After the adventure concludes, return to Goblin Camp.
 
 The native Pi client targets approximately 30 FPS. The browser scene stream runs at up to 15 frames per second and scales to the available screen. Desktop places controls alongside the scene, and narrow screens place controls underneath.
 
-## 26. CYD visual experience
+## 26. Legacy CYD visual experience
 
 The CYD should feel like a miniature living adventurer rather than a collection of menus.
 

@@ -1,5 +1,11 @@
 # Decisions
 
+> The original Guition CYDs have moved to homelab. Their design, milestones and test results below are historical. Active hardware is [Waveshare Ant, Cat and King](HARDWARE_SETUP.md).
+
+## Handheld ownership
+
+Keep three independent sources of state. The M920 game service owns the browser roster and expeditions. Ant and Cat each own a local tribe in NVS. King receives usage readings from Codex Remote and has no active game controls. Preserve the [board-specific builds](HARDWARE_SETUP.md), save keys and browser seat assignments across firmware changes.
+
 ## Production browser camp
 
 - Host the authoritative camp on the M920 and keep the earlier Pi world separate. Start the M920 with a fresh database. Preserve that save through subsequent releases.
