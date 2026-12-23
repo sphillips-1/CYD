@@ -1,0 +1,90 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Goblin Village · Handheld</title>
+<style>
+body{background:#122820;color:#f6edd3;font:17px/1.5 system-ui;max-width:680px;margin:4vh auto;padding:0 16px}
+section{background:#203d32;padding:1em;border-radius:14px;margin:16px 0}
+h1,h2{margin:0;color:#ffd588}h2{font-size:1.2em}
+button,input,select{font:inherit;max-width:100%;margin:6px 0;padding:6px;border-radius:6px;border:0}
+button{background:#fed38b;color:#173025;padding:7px 14px;cursor:pointer}button:disabled{opacity:.5}
+label{display:block}input[type=number]{width:5em}output{display:block;color:#aff4bb}
+</style>
+<h1 id="device">Goblin Village</h1>
+<output id="message" role="status"></output>
+<section><div id="state"></div>
+<button data-op="status">Refresh</button> <button data-op="wake">Wake display</button></section>
+<section><h2>Backlight</h2>
+<label>Active % <input type="number" id="bright" min="1" max="100"></label>
+<label>Dim % <input type="number" id="dim" min="0" max="100"></label>
+<label>Idle seconds (0 disables dimming) <input type="number" id="idle" min="0" max="3600"></label>
+<button data-op="power">Save settings</button></section>
+<section><h2>Encounter pack</h2>
+<select id="slot" aria-label="Encounter"></select>
+<div id="bank"></div>
+<label>Encounter title <input id="name" maxlength="23"></label>
+<label>Room · 320 × 180 RGB565 <input id="room" type="file" accept=".rgb565"></label>
+<label>Attack · 1–16 horizontal 100 × 100 RGB565 frames <input id="attack" type="file" accept=".rgb565"></label>
+<button data-op="install">Install encounter</button> <button data-op="restore">Use original</button></section>
+<section><h2>SD artwork</h2>
+<div id="artState"></div>
+<p>Each pack replaces all art overrides after restart. Keep the card inserted. Encounter updates take priority.</p>
+<label>Private GVA1 pack � up to 32 MiB <input type="file" id="art" accept=".gva,.bin"></label>
+<button data-op="art">Stage artwork</button> <button data-op="rollback">Restore previous artwork</button></section>
+<script>
+const $=id=>document.getElementById(id), token=location.hash.slice(1)
+history.replaceState(null,'','/')
+async function encode(id){
+  const file=$(id).files[0]
+  if(!file || file.size>320000) throw Error('Choose both RGB565 files within the size limits.')
+  let data=''
+  for(const byte of new Uint8Array(await file.arrayBuffer())) data+=String.fromCharCode(byte)
+  return btoa(data)
+}
+async function run(action){
+  const slot=$('slot').value||'0'
+  if(['install','restore'].includes(action) && !confirm('Change '+$('slot').selectedOptions[0].text+'?'))return
+  if(['art','rollback'].includes(action) && !confirm('Change artwork on next restart?'))return
+  const controls=document.querySelectorAll('button,input,select')
+  controls.forEach(el=>el.disabled=true)
+  $('message').textContent='Contacting handheld…'
+  try{
+    const form={action,slot}
+    if(action==='art'){
+      const file=$('art').files[0]
+      if(!file || file.size>33554432)throw Error('Choose a pack up to 32 MiB.')
+      $('message').textContent='Uploading and verifying artwork�'
+      form.art=await new Promise((resolve,reject)=>{
+        const reader=new FileReader()
+        reader.onload=()=>resolve(reader.result.split(',')[1])
+        reader.onerror=()=>reject(reader.error)
+        reader.readAsDataURL(file)
+      })
+    }
+    if(action==='install')Object.assign(form,{name:$('name').value,room:await encode('room'),attack:await encode('attack')})
+    if(action==='power')for(const k of ['bright','dim','idle'])form[k]=$(k).value
+    const res=await fetch('/',{method:'POST',headers:{Authorization:token},body:JSON.stringify(form)})
+    if(res.status===403)throw Error('Reopen the console from the helper.')
+    const r=await res.json()
+    if(r.error)throw Error(r.error)
+    $('device').textContent=r.seat===1?'Ant · Pipmere':'Cat · Iriwick'
+    $('state').textContent=[r.tribe+' in tribe',['Home','Journey','Battle','Return'][r.phase],
+      r.saveOK?'Save ready':'Save blocked',r.signal+' dBm',r.imu?'IMU detected':'IMU unavailable',
+      r.card?'SD ready':'SD unavailable',r.ota?'OTA active':'OTA inactive',r.dimmed?'Dimmed':'Awake'].join(' · ')
+    for(const k of ['bright','dim','idle'])$(k).value=r[k]
+    if(!$('slot').length)r.catalog.forEach(([id,title],i)=>$('slot').add(new Option(title+' · '+id,i)))
+    $('name').value=r.catalog[slot][1]
+    $('artState').textContent=!r.artReady?'Artwork updates unavailable':
+      ['GVA'+r.artFormat,'Running '+(r.artRunning||'original'),'Selected '+(r.artSelected||'original'),
+       'Previous '+(r.artPrevious||'original'),r.animationLoaded?'ANI1 loaded':'Default animations',r.artFallback?'Integrity fallback':'',
+       r.artPending?'Restart handheld to activate':''].filter(Boolean).join(' � ')
+    $('bank').textContent=r.card?['Original','Update A','Update B'][r.bank]:'No compatible card'
+    $('message').textContent=r.ok?'Device confirmed · '+action:'Device rejected change. Check settings or SD card.'
+  }catch(e){$('message').textContent=e.message+' Refresh to verify device state.'}
+  finally{controls.forEach(el=>el.disabled=false)}
+}
+document.querySelectorAll('button').forEach(b=>b.onclick=()=>run(b.dataset.op))
+$('slot').onchange=()=>{ $('room').value=$('attack').value='';run('status') }
+run('status')
+</script>
+
