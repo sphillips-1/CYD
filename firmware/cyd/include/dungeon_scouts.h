@@ -51,22 +51,41 @@ inline void bindAnimation() {
 // Stagger three groups so a full tribe doesn't obscure the leader.
 inline int phase(int rank, int tick) { return (tick + 4 * (rank % 3)) % 12; }
 
+// Visual-only swarm: independent, deterministic approach/withdraw cycles.
+// No combat rolls, health, allocations or persistent state.
+inline int swarmWave(int t, int period) {
+  t %= period;
+  return t < period/2 ? t*100/(period/2) : (period-t)*100/(period-period/2);
+}
+inline Formation::Scout swarmPose(Formation::Scout s, int tick, int width) {
+  const int seed = s.slot * 37;
+  const bool ranged = anim5::release(s.id, false) >= 0;
+  const int surge = swarmWave(tick + seed, 19 + s.slot%11);
+  const int center = ranged ? 38 + seed%83 + surge/4 :
+      92 + seed%79 + surge*70/100;
+  s.x = uint8_t(center - width/2);
+  s.feet = uint8_t(65 + seed%76 + swarmWave(tick+seed*2, 31)*19/100);
+  return s;
+}
+
 void Formation::strikes(uint16_t *row, int y, uint32_t ms, int target) const {
   for (int group = 0; group < count && group < 3; ++group) {
     int t = (ms % 1200 + 400 * group) % 1200;
     if (t < 400) continue;
     // Alternate the source within a group on each volley.
     int cycle = (ms + 400 * group) / 1200;
-    const auto &s = scouts[group + 3 * (cycle % (1 + (count-1-group)/3))];
-    int start = s.x + width;
-    int height = s.feet - width/3;
+    const auto &original = scouts[group + 3 * (cycle % (1 + (count-1-group)/3))];
+    const int spriteWidth = count > 24 ? 24 : 36;
+    const auto s = swarmPose(original, ms/100, spriteWidth);
+    int start = s.x + spriteWidth;
+    int height = s.feet - spriteWidth/3;
     int end = 125 + 5 * group;
     bool alternate = anim2::pick(s.id-40, cycle) != nullptr;
     int release = anim5::release(s.id, alternate);
     if (release >= 0) {
       int age = t - release;
       if (age < 0) continue;
-      int rank = &s - scouts;
+      int rank = &original - scouts;
       int hurt = anim1::age((ms-age)/100, rank, count);
       if (hurt >= 0 && hurt < 4) continue;
       anim5::draw(row, y, age, start, height, target, end, s.id, alternate);
@@ -80,13 +99,13 @@ void Formation::strikes(uint16_t *row, int y, uint32_t ms, int target) const {
       int d = y > h ? y-h : h-y;
       if (d <= 2)
         for (int k = -10 + d*4; k <= 2-d; ++k)
-          row[x+k] = k < -2 ? 0xfd20 : 0xfffe;
+          if (x+k >= 0 && x+k < 320) row[x+k] = k < -2 ? 0xfd20 : 0xfffe;
     } else {
       int d = y > end ? y-end : end-y;
       int r = t < 850 ? 6 : 10;
       if (d <= r) {
-        row[target-d] = row[target+d] = 0xff40;
-        if (d < 2) for (int k = -r; k <= r; ++k) row[target+k] = 0xffff;
+        if (target-d >= 0 && target+d < 320) row[target-d] = row[target+d] = 0xff40;
+        if (d < 2) for (int k = -r; k <= r; ++k) if (target+k >= 0 && target+k < 320) row[target+k] = 0xffff;
       }
     }
   }
@@ -95,8 +114,21 @@ void Formation::strikes(uint16_t *row, int y, uint32_t ms, int target) const {
 
 void dungeonParty::Formation::draw(uint16_t *row, int y, int tick, bool battle, bool returning) const {
   using namespace clearing;
-  for (int i = count-1; i >= 0; --i) {
-    const auto &s = scouts[i];
+  const int width = battle ? (count > 24 ? 24 : 36) : this->width;
+  if (!count || !width) return;
+  int order[tribe::slots];
+  Formation::Scout poses[tribe::slots];
+  for (int i=0; i<count; ++i) {
+    poses[i] = battle ? swarmPose(scouts[i], tick, width) : scouts[i];
+    int j=i;
+    while (j>0 && poses[order[j-1]].feet > poses[i].feet) {
+      order[j]=order[j-1]; --j;
+    }
+    order[j]=i;
+  }
+  for (int n=0; n<count; ++n) {
+    const int i=order[n];
+    const auto &s = poses[i];
     int dy = s.feet - 1 - y;
     int specialFrame;
     const auto *special = anim4::selectClip(s.id, battle, returning, entering, tick, i, count, specialFrame);
@@ -120,7 +152,7 @@ void dungeonParty::Formation::draw(uint16_t *row, int y, int tick, bool battle, 
         for (int dx=-width*50/walkW-1; dx<=width*50/walkW+1; ++dx) {
           int sx = 50 + dx*walkW/width - alt->left;
           int x = center + dx;
-          if (sx<0 || sx>=alt->w || x<0 || x>=160 || pixels[sx]==petTransparent) continue;
+          if (sx<0 || sx>=alt->w || x<0 || x>=320 || pixels[sx]==petTransparent) continue;
           row[returning ? 319-x : x] = pixels[sx];
         }
         continue;
@@ -138,7 +170,7 @@ void dungeonParty::Formation::draw(uint16_t *row, int y, int tick, bool battle, 
       for (int dx = (first-50)*width/walkW-1; dx <= (last-50)*width/walkW+1; ++dx) {
         int sx = 50 + dx*walkW/width;
         int x = center + dx;
-        if (sx < first || sx >= last || x < 0 || x >= 160) continue;
+        if (sx < first || sx >= last || x < 0 || x >= 320) continue;
         auto pixel = line[1+sx-first];
         if (pixel != petTransparent) row[returning ? 319-x : x] = pixel;
       }
@@ -150,7 +182,7 @@ void dungeonParty::Formation::draw(uint16_t *row, int y, int tick, bool battle, 
     int sy = walkH - 1 - dy * walkW / width;
     for (int x = 0; x < width; ++x) {
       auto pixel = frame[sy * walkW + (x * walkW + walkW / 2) / width];
-      if (pixel != petTransparent)
+      if (pixel != petTransparent && s.x+x < 320)
         row[returning ? 319 - s.x - x : s.x + x] = pixel;
     }
   }
