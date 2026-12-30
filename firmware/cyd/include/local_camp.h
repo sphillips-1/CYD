@@ -5,9 +5,12 @@ namespace localCamp {
 using namespace tribe;
 Preferences storage;
 Save game;
+Training training;
+uint32_t trainingAt=0;
 Merchant merchant;
 unsigned winnings = 0;
 int active = -1;
+int trainingSlot = -1;
 bool blocked = false, roster = false;
 uint32_t started = 0, lastSecond = UINT32_MAX;
 const char *message = "";
@@ -41,10 +44,11 @@ bool begin() {
     // Do not overwrite newer saves after an OTA downgrade.
     if (storage.getBytesLength(key) != sizeof(Save) ||
         storage.getBytes(key, &records[i], sizeof(Save)) != sizeof(Save) ||
-        records[i].format > 2 || records[i].catalog > 1) return false;
+        records[i].format > roleSave || records[i].catalog > 1) return false;
   }
   if (!existing) {
     game.leader = campSeat;
+    game.format = roleSave;
     return commit(game);
   }
   active = newest(records[0], records[1], campSeat);
@@ -77,6 +81,78 @@ bool loadEvent(){
   if(!storage.isKey("danger1")) return saveEvent(event);
   return storage.getBytesLength("danger1")==sizeof event &&
     storage.getBytes("danger1",&event,sizeof event)==sizeof event && event.valid(game);
+}
+uint32_t trainingUtc(){
+  time_t utc=time(nullptr);
+  return utc>1700000000 ? uint32_t(utc) : 0;
+}
+bool saveTraining(Training next){
+  next.checksum=next.digest();
+  Training check;
+  if(storage.putBytes("train1",&next,sizeof next)!=sizeof next ||
+     storage.getBytes("train1",&check,sizeof check)!=sizeof check ||
+     memcmp(&next,&check,sizeof next) || !check.valid()) return false;
+  training=check;
+  return true;
+}
+bool loadTraining(){
+  trainingAt=millis();
+  if(!storage.isKey("train1")) return true;
+  return storage.getBytesLength("train1")==sizeof training &&
+    storage.getBytes("train1",&training,sizeof training)==sizeof training && training.valid();
+}
+bool serviceTraining(){
+  uint32_t now=millis(), seconds=(now-trainingAt)/1000;
+  if(!seconds) return false;
+  trainingAt+=seconds*1000;
+  bool any=false;
+  for(auto r:training.role) any |= r!=0;
+  if(!any || game.format!=roleSave) return false;
+  bool checkpoint=training.advance(seconds,trainingUtc());
+  if(checkpoint && !saveTraining(training)){ blocked=true; return true; }
+  if(game.phase!=Home || occupied()) return true;
+  Save candidate=game;
+  bool graduates=false;
+  Training next=training;
+  for(int i=0;i<slots;i++){
+    if(!next.role[i]) continue;
+    // A lost base goblin keeps its training until rescued.
+    if(game.scouts[i]==(baseGoblin|lost)) continue;
+    if(game.scouts[i]!=baseGoblin) { next.clear(i); continue; }
+    if(!next.left[i] && train(candidate,i,next.role[i]-1)){
+      next.clear(i);
+      graduates=true;
+    }
+  }
+  // Commit the appearance first. A reboot before clearing train1 is safe.
+  if(graduates){
+    if(!commit(candidate)){ blocked=true; return true; }
+    message="A goblin graduated!";
+  }
+  if(memcmp(&next,&training,sizeof next) && !saveTraining(next)) blocked=true;
+  return true;
+}
+bool migrateIfReady(){
+  if(game.format >= roleSave || game.phase != Home || occupied()) return true;
+  Save backup;
+  if(!storage.isKey("prelevel")){
+    if(storage.putBytes("prelevel",&game,sizeof game)!=sizeof game) return false;
+  }
+  if(storage.getBytesLength("prelevel")!=sizeof backup ||
+     storage.getBytes("prelevel",&backup,sizeof backup)!=sizeof backup ||
+     !backup.valid(campSeat) || backup.format>=roleSave) return false;
+  Save candidate=game;
+  if(!migrateRoles(candidate) || !commit(candidate)) return false;
+  message="Tribe ready for training.";
+  lastSecond=UINT32_MAX;
+  return true;
+}
+int nextBase(int after){
+  for(int n=1;n<=slots;n++){
+    int i=(after+n)%slots;
+    if(game.scouts[i]==baseGoblin && !training.role[i]) return i;
+  }
+  return -1;
 }
 void updateDanger(){
   static uint32_t checked=UINT32_MAX;
@@ -133,14 +209,33 @@ void describe(Player &p, unsigned seconds) {
     }
     if (nearby::visible) return nearby::describe(p);
     if (roster) {
+      if(trainingSlot>=0 && game.scouts[trainingSlot]==baseGoblin){
+        snprintf(p.lines,sizeof p.lines,"Train goblin %d - %s\nChoose a training archetype.\n",
+                 trainingSlot+1,bosses[trainingSlot].name);
+        for(int r=0;r<4;r++){
+          char action[16];
+          snprintf(action,sizeof action,"role%d",r);
+          Option &o=p.options[p.count++];
+          strlcpy(o.action,action,sizeof o.action);
+          strlcpy(o.label,roleNames[r],sizeof o.label);
+        }
+        p.options[p.count++]=Option{"trainnext","Next base goblin"};
+        p.options[p.count++]=Option{"trainback","Back to tribe"};
+        return;
+      }
       String lines = String("Tribe of ") + game.party() + "  /  Leader " + petLabel + "\n";
       for (int i = 0; i < slots; ++i) {
         auto id = game.scouts[i];
         if (id && !(id & lost))
-          lines += String(i + 1) + " " + classes[id - 40] + " - " + bosses[i].name + "\n";
+          {
+            lines += String(i + 1) + " " + (id==baseGoblin?"Base Goblin":classes[id - 40]) + " - " + bosses[i].name;
+            if(training.role[i]) lines += String(" / ") + roleNames[training.role[i]-1] + " " + training.left[i] + "s";
+            lines += "\n";
+          }
       }
       strlcpy(p.lines, lines.c_str(), sizeof(p.lines));
       p.options[p.count++] = Option{"back", "Back"};
+      if(nextBase(-1)>=0) p.options[p.count++] = Option{"train", "Train goblin"};
       p.options[p.count++] = Option{"near","Nearby"};
       return;
     }
@@ -201,6 +296,9 @@ void tick() {
   Command cmd{};
   bool received = xQueueReceive(commands, &cmd, 0) == pdTRUE;
   if(!blocked) updateDanger();
+  if(!blocked && !migrateIfReady()) blocked=true;
+  bool trainingChanged=!blocked && serviceTraining();
+  if(trainingChanged) lastSecond=UINT32_MAX;
   if (blocked || occupied() || warning() || roster || game.phase != Home) {
     if (merchant.open || merchant.present) lastSecond = UINT32_MAX;
     merchant.open = merchant.present = false;
@@ -218,6 +316,23 @@ void tick() {
       if (!strcmp(cmd.action,"close")) merchant.open = false;
       if (!strcmp(cmd.action,"buy")) changed = merchant.buy(candidate,esp_random());
       if (roster && game.phase==Home) nearby::action(cmd.action,storage);
+      if(roster && !occupied()){
+        if(!strcmp(cmd.action,"train")) trainingSlot=nextBase(-1);
+        if(!strcmp(cmd.action,"trainnext") && trainingSlot>=0) trainingSlot=nextBase(trainingSlot);
+        if(!strcmp(cmd.action,"trainback")) trainingSlot=-1;
+        for(int r=0;r<4;r++){
+          char action[16];
+          snprintf(action,sizeof action,"role%d",r);
+          if(!strcmp(cmd.action,action)){
+            Training next=training;
+            if(next.start(game,trainingSlot,r,trainingUtc())){
+              if(!saveTraining(next)) blocked=true;
+              else message="Training started.";
+              trainingSlot=-1;
+            }
+          }
+        }
+      }
       if(!strcmp(cmd.action,"danger") && warning() && !roster){
         auto next=event;
         next.start(game,esp_random);
@@ -237,7 +352,7 @@ void tick() {
         message = game.party() > 1 ? "Retreated. One scout lost." : "Retreated.";
       }
       if (!strcmp(cmd.action, "tribe")) roster = true;
-      if (!strcmp(cmd.action, "back")) roster = false;
+      if (!strcmp(cmd.action, "back")) { roster = false; trainingSlot=-1; }
     }
     if (changed && !commit(candidate)) blocked = true;
   }

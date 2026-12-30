@@ -50,7 +50,7 @@ bool prepare(uint32_t now,uint32_t opening,int &cx,int &cy){
     w.mirrored=true;
     center=w.left+clearing::halfScout;
     if(blend==6){
-      auto &clip=clearing::clips[localCamp::game.scouts[slot-1]-40];
+      auto &clip=clearing::clips[tribe::artClass(localCamp::game.scouts[slot-1])-40];
       w.pixels=clip.frames[kind==Drill?beat%clip.count:0];
     }
     return true;

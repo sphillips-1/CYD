@@ -67,7 +67,7 @@ void prepare(uint32_t now,bool hold=false){
       positions[slot].known=true;
     }
     Activity a=routine(slot);
-    auto &clip=clips[id-40];
+    auto &clip=clips[tribe::artClass(id)-40];
     int step=a==Sleep||a==Rest?0:frame+slot;
     int x=62+shift(a,slot);
     if(lane&1)x=320-x;
@@ -129,7 +129,7 @@ void walk(int &cx,int &cy,int dragged,bool falling){
     moving[i]=pos.approach(w.left,w.feet,stride,dragged==w.slot || falling) || leaving;
     if(moving[i]){
       if(w.left!=before)w.mirrored=w.left<before;
-      auto &clip=clips[localCamp::game.scouts[w.slot-1]-40];
+      auto &clip=clips[tribe::artClass(localCamp::game.scouts[w.slot-1])-40];
       w.pixels=clip.frames[(life::frame+w.slot)%clip.count];
     }
   }

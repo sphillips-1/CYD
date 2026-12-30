@@ -37,6 +37,7 @@ extern "C" {
 }
 
 #include "local_tribe.h"
+#include "tribe_training.h"
 #else
 #include "camp_roots.h"
 #endif
@@ -1530,6 +1531,7 @@ void setup() {
 #ifdef LOCAL_CAMP
   localCamp::blocked = !localCamp::begin();
   if(!localCamp::blocked) localCamp::blocked=!localCamp::loadEvent();
+  if(!localCamp::blocked) localCamp::blocked=!localCamp::loadTraining();
   if(!localCamp::blocked) care::begin();
   if (!updates || !commands) {
 #elif defined(KING_146)

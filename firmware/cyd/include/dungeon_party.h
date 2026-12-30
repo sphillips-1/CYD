@@ -22,7 +22,7 @@ struct Formation {
     for (int i = 0; i < tribe::slots; ++i) {
       const auto id = save.scouts[i];
       if (!id || (id & tribe::lost)) continue;
-      scouts[count] = {id, uint8_t(i + 1), uint8_t(112 - (count % columns + 1) * pitch +
+      scouts[count] = {uint8_t(tribe::artClass(id)), uint8_t(i + 1), uint8_t(112 - (count % columns + 1) * pitch +
                        (pitch - width) / 2), uint8_t(156 - (count / columns) * spacing)};
       ++count;
     }

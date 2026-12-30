@@ -7,27 +7,30 @@ constexpr Job jobs[] = {
   Chop, Patrol, Chop, Drill, Drill, Chop, Patrol, Conjure, Patrol
 };
 static_assert(sizeof(jobs)/sizeof(Job)==sizeof(tribe::classes)/sizeof(*tribe::classes),"Scout jobs");
-struct Pose { int id, beat; };
+struct Pose { int id, beat; Job job; };
 Pose poses[clearing::capacity];
 
 void prepare(bool enabled){
   using namespace clearing;
   for(int i=0;i<count;i++){
-    poses[i]={-1,0};
+    poses[i]={-1,0,Patrol};
     auto &w=walkers[i];
     if(!enabled || w.fall || w.slot==source || (source>=0 && w.slot==pal) ||
        (w.act!=life::Work && w.act!=life::Wander))continue;
-    int id=localCamp::game.scouts[w.slot-1]-40;
+    int id=tribe::artClass(localCamp::game.scouts[w.slot-1])-40;
     if(unsigned(id)>=sizeof(jobs)/sizeof(Job))continue;
+    int training=localCamp::training.role[w.slot-1];
+    constexpr Job drills[]={Drill,Target,Cast,Drill};
+    Job job=training && training<=4 ? drills[training-1] : jobs[id];
     int phase=(life::frame+w.slot*13)%54;
-    if(jobs[id]==Patrol){
+    if(job==Patrol){
       int step=(life::frame+9*w.slot)%36;
       w.mirrored=(step>=18) != (w.left+halfScout>160);
     }else if(phase<24){
       // Keep the prop planted for two repetitions, easing back onto the route.
       int blend=min(4,min(phase,23-phase));
       w.left+=( (w.mirrored?258:62)-halfScout-w.left)*blend/4;
-      poses[i]={id,phase%12};
+      poses[i]={id,phase%12,job};
     }
   }
 }
@@ -46,7 +49,7 @@ bool paint(uint16_t *row,int y,int i){
       if(unsigned(dest)<displayWidth)row[dest]=color;
     }
   };
-  Job job=jobs[pose.id];
+  Job job=pose.job;
   if(job==Chop){
     span(25,43,0,14,0x6202); span(28,31,1,12,0x9b85);
     span(24,44,12,4,0xed30); span(30,38,13,2,0xba87);

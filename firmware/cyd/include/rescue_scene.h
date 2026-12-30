@@ -8,7 +8,7 @@ void paint(uint16_t *row,int y,int tick,int step,const danger::Event &event,cons
     int feet=148-(event.count-1-i)*43+(tick/7+i)%2;
     int dy=feet-1-y;
     if(dy<0 || dy>=45)continue;
-    auto &clip=clearing::clips[game.scouts[event.slots[i]]-40];
+    auto &clip=clearing::clips[tribe::artClass(game.scouts[event.slots[i]])-40];
     int sy=37-dy*2/3;
     auto pixels=clip.frames[step>=3?tick%clip.count:0]+36*sy;
     for(int dx=-27;dx<27;dx++){

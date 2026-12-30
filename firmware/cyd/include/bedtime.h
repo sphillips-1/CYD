@@ -33,6 +33,7 @@ void draw() {
   sleeper(petArt[0],petArtWidth,petArtHeight,petIdleCenterX,petIdleFeet,petIdleHeight,160,130);
   int n=0;
   for (auto id : localCamp::game.scouts) {
+    id=tribe::artClass(id);
     if (id<40 || id>=58) continue;
     const auto &clip = clearing::clips[id-40];
     if (!clip.count) continue;

@@ -41,6 +41,16 @@ int main(){
   source=-1;
   anim3::prepare(false);
   assert(anim3::poses[0].id<0);
+  localCamp::game.scouts[4]=tribe::baseGoblin;
+  walkers[0]={clips[1].frames[0],62-halfScout,150,false,5,life::Work,0};
+  life::frame=43;
+  for(int role=0;role<4;role++){
+    localCamp::training.role[4]=role+1;
+    anim3::prepare(true);
+    assert(anim3::poses[0].id==1); // Orc artwork until graduation
+    assert(anim3::poses[0].job==(role==tribe::Ranger?anim3::Target:
+           role==tribe::Mage?anim3::Cast:anim3::Drill));
+  }
 }
 
 

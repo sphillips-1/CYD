@@ -6,7 +6,8 @@
 constexpr int displayWidth=320;
 int max(int a,int b){return a>b?a:b;}
 int min(int a,int b){return a<b?a:b;}
-namespace localCamp { tribe::Save game; bool blocked=false; }
+#include "tribe_training.h"
+namespace localCamp { tribe::Save game; tribe::Training training; bool blocked=false; }
 #include "anim2_attacks.h"
 #include "clearing.h"
 #include "dungeon_scouts.h"

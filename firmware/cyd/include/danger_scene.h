@@ -67,7 +67,7 @@ void prepare(bool attack){
 #endif
 
 void scout(uint16_t *row,int y,int slot,int x,int bottom,int tick,bool attack,bool left){
-  int id=localCamp::game.scouts[slot]-40;
+  int id=tribe::artClass(localCamp::game.scouts[slot])-40;
   int h=bottom-1-y;
   if(h<0) return;
   const auto &a=dungeonParty::attacks[id];
@@ -118,7 +118,7 @@ void paint(uint16_t *row,int y,int ms){
   for(int i=-1;i<clearing::count;i++){
     int slot=i<0?-1:clearing::walkers[i].slot-1;
     if(flee && slot>=0 && event.captured(slot)) continue;
-    int id=i<0?(campSeat==1?40:52):game.scouts[slot];
+    int id=i<0?(campSeat==1?40:52):tribe::artClass(game.scouts[slot]);
     int release=anim5::release(id,false);
     int rank=i+1, lane=(rank*2)%5;
     int py=101+lane*21-recoil/2;

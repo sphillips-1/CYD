@@ -6,7 +6,7 @@ bool scout(uint16_t *row,int y,int index){
   const auto &w=clearing::walkers[index];
   if(interlude::scene!=interlude::Paired || w.slot!=slot || tick<6 || tick>=34)
     return anim3::paint(row,y,index);
-  int id=localCamp::game.scouts[slot-1];
+  int id=tribe::artClass(localCamp::game.scouts[slot-1]);
   int beat=tick-6;
   int h=w.feet-1-y;
   if(kind!=Drill && !(kind==Spar && (beat/7)%2)){
